@@ -1,5 +1,5 @@
-import {EXERCISE_CATALOGUE} from './lib/exercise-catalogue.mjs?v=catalogue1';
-import {MUSCLES,exerciseMuscles} from './lib/muscles.mjs?v=catalogue1';
+import {EXERCISE_CATALOGUE} from './lib/exercise-catalogue.mjs?v=mapfix2';
+import {MUSCLES,exerciseMuscles} from './lib/muscles.mjs?v=mapfix2';
 import {createSyncControls} from './sync-controls.mjs?v=sync2';
 import {sportIcon,icon} from './lib/icons.mjs';
 import {createPhoneApp} from './phone-app.mjs?v=icons1';
@@ -11,7 +11,7 @@ const phoneApp=createPhoneApp({onRefresh:()=>refresh()});
 let liveWorkoutsLoaded=false,initialLoadComplete=false;
 const preview=location.hostname==='127.0.0.1' && new URLSearchParams(location.search).has('preview');
 import {shift,weekReview,enduranceCompare,repeatNote} from './lib/review.mjs?v=today4';
-import {createMuscleMap} from './muscle-view.mjs?v=catalogue1';
+import {createMuscleMap} from './muscle-view.mjs?v=mapfix2';
 import {dateStart, progressWeeks, filterWorkouts, bestEfforts, clockTime, SANTA_CRUZ} from './lib/progress.mjs';
 import { parseWorkoutNote } from './lib/note-parser.mjs?v=perhand1';
 import { setupPush } from './push.mjs';
@@ -186,3 +186,4 @@ $('repeatLift').onclick=()=>requireOwner(()=>{const prior=completed(rows).filter
 
 
 function paintSync(sync){const stamp=sync?.last_success_at,at=new Date(stamp);$('lastSynced').textContent=stamp&&Number.isFinite(at.getTime())?'TrainingPeaks synced '+at.toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+(Date.now()-at.getTime()>36*3600000?' · may be out of date':''):'TrainingPeaks sync time unavailable';}
+

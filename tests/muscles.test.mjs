@@ -43,7 +43,7 @@ test('common equipment, punctuation, and movement aliases map consistently',()=>
   ['OHP',['shoulders','triceps']],
   ['Smith machine bench press',['chest','triceps','shoulders']],
   ['Rear-delt dumbbell flyes',['back','shoulders']],
-  ['Cable chest flies',['chest']],
+  ['Cable chest flies',['chest','shoulders']],
   ['Lat pull-down',['back','biceps']],
   ['Assisted chin-ups',['back','biceps']],
   ['DB reclined bicep curls',['biceps']],
@@ -52,7 +52,7 @@ test('common equipment, punctuation, and movement aliases map consistently',()=>
   ['Glute kickbacks',['glutes']],
   ['Seated leg curls',['hamstrings']],
   ['Nordic curls',['hamstrings']],
-  ['Weighted bird dogs',['core']],
+  ['Weighted bird dogs',['core','back','glutes']],
   ['Pallof press',['core']],
   ['Hanging knee raises',['core']],
   ['Single-leg calf raises',['calves']],
@@ -69,4 +69,21 @@ test('ambiguous and unrelated names stay visible as unmapped without guessed mus
 
 test('every suggested catalogue exercise has a valid muscle mapping',()=>{
  for(const entry of EXERCISE_CATALOGUE)assert.deepEqual(exerciseMuscles(entry.name),entry.muscles,entry.name);
+});
+
+
+test('misspelled flies and compound accessory names retain their muscle associations',()=>{
+ for(const name of ['Single arm cable chest flys','DB chest flys','Cable chest flyes'])assert.deepEqual(exerciseMuscles(name),['chest','shoulders']);
+ for(const name of ['EZ bar reverse curl','Dumbbell hammer curls (per hand)'])assert.deepEqual(exerciseMuscles(name),['biceps','forearms']);
+ assert.deepEqual(exerciseMuscles('Reverse wrist curls'),['forearms']);
+ assert.deepEqual(exerciseMuscles('Bird dog (reps per side)'),['core','back','glutes']);
+ assert.deepEqual(exerciseMuscles('Deadbugs'),['core']);
+ assert.deepEqual(exerciseMuscles('Rear delt flys'),['back','shoulders']);
+});
+test('new muscle associations count actual sets and timed holds without duplicating sessions',()=>{
+ const exercises=[{name:'Cable chest flys',sets:[{reps:8},{reps:8,kind:'warmup'}]},{name:'Hammer curls',sets:[{reps:10}]},{name:'Reverse curls',sets:[{reps:10}]},{name:'Bird dog',sets:[{seconds:30}]}];
+ const row={date:'2026-01-02',type:'Strength',status:'completed',exercises};
+ const {groups,unmapped}=muscleSummary([row,{...row,status:'planned'}],{privateDetails:true,start:'2026-01-01',end:'2026-01-02'});
+ assert.equal(unmapped,0);assert.equal(groups.chest.sets,1);assert.equal(groups.forearms.sets,2);assert.equal(groups.forearms.sessions,1);assert.equal(groups.glutes.sets,1);assert.equal(groups.back.sets,1);assert.equal(groups.core.sets,1);
+ assert.equal(muscleSummary([row],{privateDetails:true,start:'2026-01-03',end:'2026-01-04'}).groups.forearms.sets,0);
 });
