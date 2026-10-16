@@ -87,3 +87,15 @@ test('new muscle associations count actual sets and timed holds without duplicat
  assert.equal(unmapped,0);assert.equal(groups.chest.sets,1);assert.equal(groups.forearms.sets,2);assert.equal(groups.forearms.sessions,1);assert.equal(groups.glutes.sets,1);assert.equal(groups.back.sets,1);assert.equal(groups.core.sets,1);
  assert.equal(muscleSummary([row],{privateDetails:true,start:'2026-01-03',end:'2026-01-04'}).groups.forearms.sets,0);
 });
+
+test('expanded aliases preserve specific movements over generic equipment matches',()=>{
+ const cases=[['Cable curls',['biceps']],['EZ curls',['biceps']],['Reverse pec deck',['back','shoulders']],['Rope pressdowns',['triceps']],['Overhead triceps press',['triceps']],['Single leg hip bridges',['glutes']],['DB stepups',['quads','glutes']],['Single leg RDLs',['hamstrings','glutes','back']],['Standing heel raises',['calves']],['Pallof holds',['core']],['Ab crunch pull down with rope',['core']],['Rear deltoid flys',['back','shoulders']]];
+ for(const [name,groups] of cases)assert.deepEqual(exerciseMuscles(name),groups,name);
+});
+test('unmapped section aggregates working sets with dates and obeys visibility and period',()=>{
+ const rows=[{date:'2026-01-02',status:'completed',type:'Strength',exercises:[{name:'New movement',sets:[{reps:8},{seconds:30},{reps:5,kind:'warmup'}]}]},{date:'2026-01-03',status:'completed',type:'Strength',exercises:[{name:'new movement',sets:[{reps:10}]}]},{date:'2026-01-03',status:'planned',type:'Strength',exercises:[{name:'Another movement',sets:[{reps:10}]}]}];
+ const result=muscleSummary(rows,{privateDetails:true,end:'2026-01-03'});
+ assert.deepEqual(result.unmappedExercises,[{name:'New movement',sets:3,entries:2,last:'2026-01-03'}]);
+ assert.equal(muscleSummary(rows,{privateDetails:true,start:'2026-01-03',end:'2026-01-03'}).unmappedExercises[0].sets,1);
+ assert.deepEqual(muscleSummary(rows,{privateDetails:false,end:'2026-01-03'}).unmappedExercises,[]);
+});
