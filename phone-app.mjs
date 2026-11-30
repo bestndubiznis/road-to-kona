@@ -4,7 +4,7 @@ import {weekReview} from './lib/review.mjs';
 import {localDate,completed,number} from './lib/fitness.mjs';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={home:'<path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/>',week:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/>',progress:'<path d="M4 4v16h17M7 15l4-5 4 2 5-7"/>',log:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',more:'<circle cx="12" cy="12" r="8"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>'};
-export function createPhoneApp({onRefresh}={}){
+export function createPhoneApp({onRefresh,onActivity}={}){
  const enabled=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||new URLSearchParams(location.search).get('app')==='1';
  if(!enabled)return {paint(){}};
  document.body.classList.add('phone-app');
@@ -33,7 +33,9 @@ export function createPhoneApp({onRefresh}={}){
  route();
  return {paint(rows,isOwner,live){owner=isOwner;const w=weekReview(rows),today=localDate();
  $('appWeekSummary').innerHTML='<div class="app-week-card"><div class="eyebrow">THIS WEEK · '+new Date(today+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</div><div class="app-week-hours">'+w.totals.hours.toFixed(1)+'<span>hours logged</span></div><div class="app-week-metrics"><span><b>'+w.totals.sessions+'</b> workouts</span><span><b>'+w.sets+'</b> lifting sets</span></div><div class="app-week-days">'+Array.from({length:7},(_,i)=>{const d=new Date(w.start+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+i);const date=d.toISOString().slice(0,10),done=w.actual.some(r=>r.date===date);return '<span class="'+(done?'done ':'')+(date===today?'today':'')+'"><i>'+['M','T','W','T','F','S','S'][i]+'</i><b aria-label="'+date+': '+(done?'Workout logged':date>today?'Upcoming':'No workout recorded')+'">'+(done?icon('check'):icon('dot'))+'</b></span>';}).join('')+'</div>'+(!live?'<p class="fine">Saved history · live data unavailable</p>':'')+'</div>';
- $('appRecent').innerHTML=completed(rows).filter(r=>r.date<=today).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3).map(r=>'<a class="app-recent-card" href="#log"><span class="app-sport-icon">'+sportIcon(r.type)+'</span><span><b>'+esc(r.type)+'</b><small>'+new Date(r.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</small></span><strong>'+ (number(r.duration_hours)?Math.round(r.duration_hours*60)+' min':'—')+'</strong></a>').join('')||'<p class="muted">No completed workouts yet.</p>';
+ const recent=completed(rows).filter(r=>r.date<=today).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
+ $('appRecent').innerHTML=recent.map((r,i)=>'<button type="button" class="app-recent-card" data-index="'+i+'"><span class="app-sport-icon">'+sportIcon(r.type)+'</span><span><b>'+esc(r.title||r.type)+'</b><small>'+new Date(r.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</small></span><strong>'+ (number(r.duration_hours)?Math.round(r.duration_hours*60)+' min':'—')+'</strong></button>').join('')||'<p class="muted">No completed workouts yet.</p>';
+ $('appRecent').querySelectorAll('button').forEach(b=>b.onclick=()=>onActivity?.(recent[Number(b.dataset.index)],b));
  $('appAccountNote').textContent=owner?'Signed in. Manage your account and connections here.':'Sign in using the button above to manage your account, notifications, and connections.';document.querySelector('.app-settings-links').hidden=!owner;
  route();}};
 }

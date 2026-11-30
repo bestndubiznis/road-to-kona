@@ -26,7 +26,7 @@ export function setupJournal(){
  $('search').placeholder='Search sport, date, source, or exercise';
  try{const saved=localStorage.getItem('fitness-journal-range');if([...$('range').options].some(o=>o.value===saved))$('range').value=saved;}catch{}
 }
-export function paintJournal(rows,plans=[],ready=true){
+export function paintJournal(rows,plans=[],ready=true,onActivity){
  const j=journalData(rows,$('range').value),label=$('range').selectedOptions[0].textContent;
  paintJourney(j,label,ready);
  $('journeyCaption').textContent=date(j.start)+' — '+date(j.end)+' · cumulative completed hours';
@@ -37,6 +37,7 @@ export function paintJournal(rows,plans=[],ready=true){
  $('effortCalendar').querySelectorAll('button').forEach(b=>b.onclick=()=>{const d=j.days.find(d=>d.date===b.dataset.date);$('calendarDetail').textContent=date(d.date)+' · '+d.sessions+' recorded sessions · '+(d.hours*60).toFixed(0)+' minutes';});
  $('sportMix').innerHTML=j.sports.map(([sport,hours])=>'<div class="mix-row"><div><span>'+esc(sport)+'</span><strong>'+hours.toFixed(1)+' hr</strong></div><div class="mix-track"><i style="width:'+hours/Math.max(1,j.hours)*100+'%;background:'+(colors[sport]||'#888')+'"></i></div></div>').join('')||'<p>No completed time in this period.</p>';
  const days=weekDays(localDate(),Number($('planWeek').value));
- const all=[...rows,...plans];
- $('publicWeek').innerHTML=days.map(day=>{const sessions=all.filter(r=>r.date===day&&r.status!=='skipped');return '<article class="week-day '+(day===localDate()?'is-today':'')+'"><div class="eyebrow">'+new Date(day+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'})+'</div><h3>'+date(day)+'</h3>'+sessions.map(r=>'<div class="week-session '+(r.status==='planned'?'is-plan':'')+'"><b>'+esc(r.type)+'</b><span>'+((r.status==='planned'?number(r.planned_duration_hours):number(r.duration_hours))?Math.round((r.status==='planned'?number(r.planned_duration_hours):number(r.duration_hours))*60)+' min':'Time not recorded')+'</span><small>'+(r.status==='planned'?'Planned':icon('check')+' Completed')+'</small></div>').join('')+(!sessions.length?'<p class="fine">No record</p>':'')+'</article>';}).join('');
+ const all=[...rows,...plans], activities=[];
+ $('publicWeek').innerHTML=days.map(day=>{const sessions=all.filter(r=>r.date===day&&r.status!=='skipped');return '<article class="week-day '+(day===localDate()?'is-today':'')+'"><div class="eyebrow">'+new Date(day+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'})+'</div><h3>'+date(day)+'</h3>'+sessions.map(r=>'<button type="button" data-index="'+(activities.push(r)-1)+'" class="week-session '+(r.status==='planned'?'is-plan':'')+'"><b>'+esc(r.title||r.type)+'</b><span>'+((r.status==='planned'?number(r.planned_duration_hours):number(r.duration_hours))?Math.round((r.status==='planned'?number(r.planned_duration_hours):number(r.duration_hours))*60)+' min':'Time not recorded')+'</span><small>'+(r.status==='planned'?'Planned':icon('check')+' Completed')+'</small></button>').join('')+(!sessions.length?'<p class="fine">No record</p>':'')+'</article>';}).join('');
+ $('publicWeek').querySelectorAll('button[data-index]').forEach(b=>b.onclick=()=>onActivity?.(activities[Number(b.dataset.index)],b));
 }
